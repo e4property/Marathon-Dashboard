@@ -183,6 +183,12 @@
   }
   .tip-card b{color:var(--text);}
 
+  .save-confirm{
+    font-size:12px;font-weight:500;color:var(--hyrox);opacity:0;
+    transition:opacity .25s;pointer-events:none;
+  }
+  .save-confirm.show{opacity:1;}
+
   /* ---------- week view ---------- */
   .week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px;}
   .week-nav .navbtn{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);width:36px;height:36px;border-radius:9px;font-size:16px;cursor:pointer;flex-shrink:0;}
@@ -613,6 +619,10 @@ function renderToday(){
 
   html += '<label class="field-label">Note — actual miles, how it felt</label>';
   html += '<textarea id="todayNote" placeholder="e.g. 2.6 mi, legs felt heavy but pace was fine">'+escapeHtml(comp.note||"")+'</textarea>';
+  html += '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">';
+  html += '<button class="btn small" id="todaySaveNote">Save note</button>';
+  html += '<span class="save-confirm" id="todaySaveConfirm">Saved</span>';
+  html += '</div>';
   html += '</div>';
 
   if (entry.type !== "rest"){
@@ -630,12 +640,23 @@ function renderToday(){
     renderWeek();
   });
   var noteEl = document.getElementById("todayNote");
-  noteEl.addEventListener("change", function(){
+  function saveTodayNote(){
     var c = state.completions[t] || {done:false, note:""};
     c.note = noteEl.value;
     state.completions[t] = c;
     saveState();
-  });
+    flashSaved("todaySaveConfirm");
+  }
+  noteEl.addEventListener("change", saveTodayNote);
+  document.getElementById("todaySaveNote").addEventListener("click", saveTodayNote);
+}
+
+function flashSaved(id){
+  var el = document.getElementById(id) || document.querySelector('[data-saveconfirm="'+id+'"]');
+  if (!el) return;
+  el.classList.add("show");
+  clearTimeout(el._hideTimer);
+  el._hideTimer = setTimeout(function(){ el.classList.remove("show"); }, 1600);
 }
 
 /* ============ WEEK VIEW ============ */
@@ -723,6 +744,10 @@ function renderDayDetail(dstr){
   if (phase) h += '<div class="today-phase">Phase: '+escapeHtml(phase.name)+'</div>';
   h += '<label class="field-label">Note</label>';
   h += '<textarea data-notedate="'+dstr+'" placeholder="actual miles, how it felt">'+escapeHtml(comp.note||"")+'</textarea>';
+  h += '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">';
+  h += '<button class="btn small" data-savenote="'+dstr+'">Save note</button>';
+  h += '<span class="save-confirm" data-saveconfirm="'+dstr+'">Saved</span>';
+  h += '</div>';
   h += '</div>';
   return h;
 }
@@ -740,6 +765,16 @@ document.getElementById("view-week").addEventListener("change", function(ev){
 });
 document.getElementById("view-week").addEventListener("click", function(ev){
   if (ev.target.closest(".day-detail")) ev.stopPropagation();
+  var saveBtn = ev.target.closest("[data-savenote]");
+  if (saveBtn){
+    var d = saveBtn.dataset.savenote;
+    var ta = document.querySelector('textarea[data-notedate="'+d+'"]');
+    var c = state.completions[d] || {done:false, note:""};
+    c.note = ta ? ta.value : (c.note||"");
+    state.completions[d] = c;
+    saveState();
+    flashSaved(d);
+  }
 });
 
 /* ============ PLAN VIEW ============ */
@@ -961,6 +996,9 @@ function renderShoes(){
       var v = inp.value.trim();
       if (v){ shoe.name = v; saveState(); }
       else { inp.value = shoe.name; }
+      inp.style.borderColor = "var(--hyrox)";
+      clearTimeout(inp._hideTimer);
+      inp._hideTimer = setTimeout(function(){ inp.style.borderColor = ""; }, 1200);
     });
   });
   el.querySelectorAll("[data-togglecarbon]").forEach(function(b){
