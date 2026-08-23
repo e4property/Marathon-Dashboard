@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#12151b">
+<meta name="description" content="18-week marathon training dashboard — today's workout, weekly plan, weight and shoe mileage tracking.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Race Clock">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2312151b'/%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23ff6a39' stroke-width='7'/%3E%3Cpath d='M50 30v20l14 10' fill='none' stroke='%23ff6a39' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Race Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#12151b;
+    --surface:#1a2029;
+    --surface-2:#212836;
+    --surface-3:#2a3140;
+    --border:#2a3140;
+    --text:#e8ecf1;
+    --text-dim:#8b95a7;
+    --text-faint:#5b6577;
+    --run:#ff6a39;
+    --lift:#5b8def;
+    --hyrox:#34d1a1;
+    --race:#ffd166;
+    --rest:#525d70;
+    --warn:#ef5462;
+    --run-bg:rgba(255,106,57,.12);
+    --lift-bg:rgba(91,141,239,.12);
+    --hyrox-bg:rgba(52,209,161,.12);
+    --race-bg:rgba(255,209,102,.12);
+    --rest-bg:rgba(82,93,112,.14);
+    --warn-bg:rgba(239,84,98,.14);
+    --radius:14px;
+    --font-display:'Rajdhani',system-ui,sans-serif;
+    --font-body:'IBM Plex Sans',system-ui,sans-serif;
+    --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    overflow-x:hidden;
+    padding-bottom:76px;
+  }
+  ::selection{background:var(--run);color:#12151b;}
+  a{color:inherit;}
+  button{font-family:inherit;}
+  h1,h2,h3{font-family:var(--font-display);font-weight:600;margin:0;text-wrap:balance;}
+  .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+  :focus-visible{outline:2px solid var(--run);outline-offset:2px;}
+
+  /* ---------- header ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,var(--bg) 70%,rgba(18,21,27,.85));
+    backdrop-filter:blur(8px);
+    padding:14px 16px 10px;
+    border-bottom:1px solid var(--border);
+  }
+  .topbar-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+  .brand{font-family:var(--font-display);font-size:19px;font-weight:700;letter-spacing:.02em;color:var(--text);}
+  .brand span{color:var(--run);}
+  .countdown{text-align:right;}
+  .countdown .num{font-family:var(--font-mono);font-size:20px;font-weight:600;color:var(--race);line-height:1;}
+  .countdown .lbl{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;}
+
+  /* ---------- tabs (bottom nav) ---------- */
+  .tabbar{
+    position:fixed;bottom:0;left:0;right:0;z-index:30;
+    display:flex;
+    background:var(--surface);
+    border-top:1px solid var(--border);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tabbtn{
+    flex:1;background:none;border:none;color:var(--text-faint);
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:6px 2px;border-radius:10px;font-size:10.5px;
+    font-family:var(--font-body);font-weight:500;letter-spacing:.02em;
+    cursor:pointer;transition:color .15s;
+  }
+  .tabbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;}
+  .tabbtn.active{color:var(--run);}
+  .tabbtn.active svg{stroke:var(--run);}
+
+  main{padding:16px;max-width:640px;margin:0 auto;}
+  .view{display:none;animation:fade .18s ease;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .section-title{
+    font-size:12px;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--text-dim);margin:22px 0 10px;font-weight:600;
+  }
+  .section-title:first-child{margin-top:0;}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:12px;
+  }
+
+  .type-pill{
+    display:inline-flex;align-items:center;gap:5px;
+    font-family:var(--font-display);font-size:12px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.06em;
+    padding:3px 10px 4px;border-radius:100px;
+  }
+  .type-pill.run{color:var(--run);background:var(--run-bg);}
+  .type-pill.lift{color:var(--lift);background:var(--lift-bg);}
+  .type-pill.hyrox{color:var(--hyrox);background:var(--hyrox-bg);}
+  .type-pill.race{color:var(--race);background:var(--race-bg);}
+  .type-pill.rest{color:var(--rest);background:var(--rest-bg);}
+
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .dot.run{background:var(--run);} .dot.lift{background:var(--lift);}
+  .dot.hyrox{background:var(--hyrox);} .dot.race{background:var(--race);} .dot.rest{background:var(--rest);}
+
+  /* ---------- today view ---------- */
+  .today-card{border-left:4px solid var(--run);}
+  .today-card.lift{border-left-color:var(--lift);}
+  .today-card.hyrox{border-left-color:var(--hyrox);}
+  .today-card.race{border-left-color:var(--race);}
+  .today-card.rest{border-left-color:var(--rest);}
+  .today-date{font-family:var(--font-mono);font-size:13px;color:var(--text-dim);margin-bottom:8px;}
+  .today-session{font-size:19px;font-weight:500;line-height:1.35;margin:10px 0 4px;}
+  .today-phase{font-size:12px;color:var(--text-faint);}
+
+  .done-toggle{
+    display:flex;align-items:center;gap:10px;
+    width:100%;margin-top:16px;padding:13px 14px;
+    background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);font-size:14.5px;font-weight:500;cursor:pointer;
+    transition:background .15s,border-color .15s;
+  }
+  .done-toggle .check{
+    width:20px;height:20px;border-radius:6px;border:2px solid var(--text-faint);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s;
+  }
+  .done-toggle.done{background:rgba(52,209,161,.1);border-color:var(--hyrox);}
+  .done-toggle.done .check{background:var(--hyrox);border-color:var(--hyrox);}
+  .done-toggle.done .check svg{display:block;}
+  .done-toggle .check svg{display:none;width:13px;height:13px;stroke:#0d1410;stroke-width:3;}
+
+  textarea,input[type=text],input[type=number],input[type=date]{
+    width:100%;background:var(--surface-2);border:1px solid var(--border);
+    border-radius:9px;color:var(--text);padding:10px 12px;font-size:14px;
+    font-family:var(--font-body);margin-top:6px;
+  }
+  textarea{min-height:64px;resize:vertical;font-family:var(--font-body);}
+  input.mono-input{font-family:var(--font-mono);}
+  label.field-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);display:block;margin-top:14px;}
+  label.field-label:first-child{margin-top:0;}
+
+  .btn{
+    font-family:var(--font-display);font-weight:600;letter-spacing:.02em;
+    background:var(--run);color:#1a0d05;border:none;border-radius:9px;
+    padding:11px 16px;font-size:14px;cursor:pointer;margin-top:12px;
+    width:100%;transition:filter .15s;
+  }
+  .btn:active{filter:brightness(.9);}
+  .btn.secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border);}
+  .btn.small{width:auto;padding:8px 14px;font-size:12.5px;margin-top:0;}
+
+  .tip-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:13px 14px;font-size:12.5px;color:var(--text-dim);line-height:1.5;
+    margin-top:14px;border-left:3px solid var(--race);
+  }
+  .tip-card b{color:var(--text);}
+
+  /* ---------- week view ---------- */
+  .week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px;}
+  .week-nav .navbtn{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);width:36px;height:36px;border-radius:9px;font-size:16px;cursor:pointer;flex-shrink:0;}
+  .week-nav .weeklabel{font-family:var(--font-mono);font-size:12.5px;color:var(--text-dim);text-align:center;flex:1;}
+  .week-nav .weeklabel b{color:var(--text);}
+
+  .day-row{
+    display:flex;align-items:center;gap:12px;
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:12px 13px;margin-bottom:8px;cursor:pointer;transition:border-color .15s;
+  }
+  .day-row.is-today{border-color:var(--run);}
+  .day-row .daybadge{
+    font-family:var(--font-mono);width:40px;flex-shrink:0;text-align:center;
+  }
+  .day-row .daybadge .dow{font-size:10px;color:var(--text-faint);text-transform:uppercase;}
+  .day-row .daybadge .dnum{font-size:16px;color:var(--text);font-weight:600;}
+  .day-row .content{flex:1;min-width:0;}
+  .day-row .content .sess{font-size:13.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .day-row .content .pill-row{margin-top:4px;}
+  .day-row .checkbtn{
+    width:26px;height:26px;border-radius:50%;border:2px solid var(--text-faint);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;background:none;
+  }
+  .day-row .checkbtn.done{background:var(--hyrox);border-color:var(--hyrox);}
+  .day-row .checkbtn svg{display:none;width:13px;height:13px;stroke:#0d1410;stroke-width:3;}
+  .day-row .checkbtn.done svg{display:block;}
+
+  .day-detail{margin-top:-2px;margin-bottom:12px;}
+
+  /* ---------- plan view ---------- */
+  details.phase{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;}
+  details.phase summary{
+    padding:14px 16px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--font-display);font-weight:600;font-size:14.5px;
+  }
+  details.phase summary::-webkit-details-marker{display:none;}
+  details.phase summary .arrow{color:var(--text-faint);transition:transform .15s;font-size:12px;}
+  details.phase[open] summary .arrow{transform:rotate(90deg);}
+  details.phase summary .sub{font-family:var(--font-body);font-weight:400;font-size:11px;color:var(--text-dim);display:block;margin-top:2px;}
+  .phase-body{padding:0 14px 12px;}
+  details.wk{border-top:1px solid var(--border);padding:8px 0;}
+  details.wk summary{font-family:var(--font-mono);font-size:11.5px;color:var(--text-dim);cursor:pointer;list-style:none;padding:4px 2px;}
+  details.wk summary::-webkit-details-marker{display:none;}
+  .plan-row{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:12.5px;}
+  .plan-row .pdate{font-family:var(--font-mono);color:var(--text-faint);width:60px;flex-shrink:0;}
+  .plan-row .psess{color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+
+  /* ---------- weight view ---------- */
+  .weight-hero{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;}
+  .weight-hero .cur{font-family:var(--font-mono);font-size:34px;font-weight:600;color:var(--text);}
+  .weight-hero .cur span{font-size:15px;color:var(--text-dim);font-weight:400;}
+  .weight-hero .goal{font-family:var(--font-mono);font-size:12.5px;color:var(--text-dim);text-align:right;}
+  .progress-track{height:10px;background:var(--surface-2);border-radius:100px;overflow:hidden;border:1px solid var(--border);}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--run),var(--hyrox));border-radius:100px;transition:width .3s;}
+  .progress-labels{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;color:var(--text-faint);margin-top:6px;}
+
+  .sparkline-wrap{margin-top:16px;}
+  .hist-row{display:flex;align-items:center;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--border);font-size:13px;}
+  .hist-row:last-child{border-bottom:none;}
+  .hist-row .hdate{font-family:var(--font-mono);color:var(--text-dim);}
+  .hist-row .hweight{font-family:var(--font-mono);font-weight:600;}
+  .hist-row .hdel{background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:16px;padding:2px 6px;}
+
+  /* ---------- shoes view ---------- */
+  .shoe-card{position:relative;}
+  .shoe-card.flag{border-left:3px solid var(--warn);}
+  .shoe-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .shoe-name-input{
+    font-family:var(--font-body);font-size:15.5px;font-weight:600;color:var(--text);
+    background:transparent;border:1px solid transparent;border-radius:6px;
+    padding:3px 5px;margin:-3px 0 0 -5px;width:100%;
+  }
+  .shoe-name-input:hover,.shoe-name-input:focus{background:var(--surface-2);border-color:var(--border);}
+  .shoe-tags{display:flex;gap:6px;margin-top:4px;}
+  .tag{font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:100px;background:var(--surface-2);color:var(--text-dim);}
+  .tag.carbon{background:var(--race-bg);color:var(--race);}
+  .shoe-miles{font-family:var(--font-mono);font-size:22px;font-weight:600;text-align:right;flex-shrink:0;}
+  .shoe-miles span{font-size:11px;color:var(--text-dim);font-weight:400;}
+  .shoe-bar-track{height:6px;background:var(--surface-2);border-radius:100px;margin-top:10px;overflow:hidden;}
+  .shoe-bar-fill{height:100%;border-radius:100px;background:var(--lift);}
+  .shoe-bar-fill.warn{background:var(--warn);}
+  .shoe-warn-text{font-size:11.5px;color:var(--warn);margin-top:8px;}
+  .shoe-actions{display:flex;gap:8px;margin-top:12px;}
+  .icon-btn{background:var(--surface-2);border:1px solid var(--border);color:var(--text-dim);border-radius:8px;padding:6px 11px;font-size:11.5px;cursor:pointer;}
+  .icon-btn.del{color:var(--warn);}
+  .add-shoe-row{display:flex;gap:8px;}
+  .add-shoe-row input{flex:1;width:auto;margin-top:0;}
+  .add-shoe-row button{margin-top:0;}
+
+  table.ref-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+  table.ref-table th,table.ref-table td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--border);vertical-align:top;}
+  table.ref-table th{color:var(--text-dim);font-weight:500;text-transform:uppercase;font-size:10px;letter-spacing:.05em;}
+  table.ref-table td.mono{white-space:nowrap;}
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+
+  select{
+    width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+    border-radius:9px;padding:10px 12px;font-size:14px;font-family:var(--font-body);margin-top:6px;
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b95a7' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center;
+  }
+
+  .rotation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+  .rotation-item{background:var(--surface-2);border-radius:9px;padding:10px 11px;}
+  .rotation-item .rday{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);}
+  .rotation-item .rwhat{font-size:12.5px;margin-top:3px;}
+
+  .empty{color:var(--text-faint);font-size:13px;text-align:center;padding:20px 0;}
+  hr.div{border:none;border-top:1px solid var(--border);margin:18px 0;}
+  p.body-text{font-size:13.5px;line-height:1.6;color:var(--text-dim);}
+  p.body-text b{color:var(--text);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div class="brand">RACE<span>CLOCK</span></div>
+    <div class="countdown">
+      <div class="num mono" id="countdownNum">—</div>
+      <div class="lbl" id="countdownLbl">days to race</div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="view-today" class="view active"></section>
+  <section id="view-week" class="view"></section>
+  <section id="view-plan" class="view"></section>
+  <section id="view-weight" class="view"></section>
+  <section id="view-shoes" class="view"></section>
+  <section id="view-info" class="view"></section>
+</main>
+
+<nav class="tabbar">
+  <button class="tabbtn active" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Today</button>
+  <button class="tabbtn" data-tab="week"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Week</button>
+  <button class="tabbtn" data-tab="plan"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Plan</button>
+  <button class="tabbtn" data-tab="weight"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M14 6h6v6"/></svg>Weight</button>
+  <button class="tabbtn" data-tab="shoes"><svg viewBox="0 0 24 24"><path d="M3 18c0-2 1.5-3 3-4l5-3.5c1-1 2-2 2-4 0-1 1-2 2-1 1 2 3 4 5 5 1.5.7 2 2 2 3.5v4.5H3z"/></svg>Shoes</button>
+  <button class="tabbtn" data-tab="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>Info</button>
+</nav>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ SCHEDULE DATA ============ */
+var RAW = [
+["2026-08-03","lift","Legs Day — no run today, legs recover"],
+["2026-08-04","run","3 mi easy"],
+["2026-08-05","lift","Push + 2 mi run — chest / shoulders / triceps"],
+["2026-08-06","run","3 mi intervals — 6x 400m hard / 400m easy"],
+["2026-08-07","lift","Pull + 2 mi run — back / biceps"],
+["2026-08-08","run","5 mi long run"],
+["2026-08-09","run","2 mi easy"],
+["2026-08-10","lift","Legs Day — no run today"],
+["2026-08-11","run","3 mi easy"],
+["2026-08-12","lift","Push + 2 mi run"],
+["2026-08-13","run","3.5 mi intervals — 7x 400m hard / 400m easy"],
+["2026-08-14","lift","Pull + 2 mi run"],
+["2026-08-15","run","6 mi long run"],
+["2026-08-16","run","2 mi easy"],
+["2026-08-17","lift","Legs Day — no run today"],
+["2026-08-18","run","3.5 mi easy"],
+["2026-08-19","lift","Push + 2 mi run"],
+["2026-08-20","run","3.5 mi intervals — 7x 400m hard / 400m easy"],
+["2026-08-21","lift","Pull + 2 mi run"],
+["2026-08-22","run","7 mi long run"],
+["2026-08-23","run","2.5 mi easy"],
+["2026-08-24","lift","Legs Day — no run today"],
+["2026-08-25","run","3.5 mi easy"],
+["2026-08-26","lift","Push + 2.5 mi run"],
+["2026-08-27","run","4 mi intervals — 8x 400m hard / 400m easy"],
+["2026-08-28","lift","Pull + 2.5 mi run"],
+["2026-08-29","run","8 mi long run"],
+["2026-08-30","run","2.5 mi easy"],
+["2026-08-31","lift","Legs + Sled"],
+["2026-09-01","run","4 mi easy"],
+["2026-09-02","lift","Push + 2.5 mi run"],
+["2026-09-03","run","4 mi intervals — 8x 400m hard / 400m easy"],
+["2026-09-04","lift","Pull + 2.5 mi run"],
+["2026-09-05","run","9 mi long run"],
+["2026-09-06","hyrox","Hyrox circuit — ~60% volume"],
+["2026-09-07","lift","Legs + Sled"],
+["2026-09-08","run","4.5 mi easy"],
+["2026-09-09","lift","Push + 2.5 mi run"],
+["2026-09-10","run","4.5 mi intervals — 9x 400m hard / 400m easy"],
+["2026-09-11","lift","Pull + 2.5 mi run"],
+["2026-09-12","run","10 mi long run"],
+["2026-09-13","hyrox","Hyrox circuit — ~60% volume"],
+["2026-09-14","lift","Legs + Sled"],
+["2026-09-15","run","4.5 mi easy"],
+["2026-09-16","lift","Push + 3 mi run"],
+["2026-09-17","run","4.5 mi intervals — 9x 400m hard / 400m easy"],
+["2026-09-18","lift","Pull + 3 mi run"],
+["2026-09-19","run","11 mi long run"],
+["2026-09-20","hyrox","Hyrox circuit — ~65% volume"],
+["2026-09-21","lift","Legs + Sled"],
+["2026-09-22","run","5 mi easy"],
+["2026-09-23","lift","Push + 3 mi run"],
+["2026-09-24","run","5 mi intervals — 10x 400m hard / 400m easy"],
+["2026-09-25","lift","Pull + 3 mi run"],
+["2026-09-26","run","12 mi long run"],
+["2026-09-27","hyrox","Hyrox circuit — ~65% volume"],
+["2026-09-28","lift","Legs + Sled"],
+["2026-09-29","run","5.5 mi easy"],
+["2026-09-30","lift","Push + 3 mi run"],
+["2026-10-01","run","5 mi intervals — 10x 400m hard / 400m easy"],
+["2026-10-02","lift","Pull + 3 mi run"],
+["2026-10-03","run","13 mi long run"],
+["2026-10-04","hyrox","Hyrox circuit — ~65% volume"],
+["2026-10-05","lift","Legs + Sled (light)"],
+["2026-10-06","run","5.5 mi easy"],
+["2026-10-07","lift","Push + 3 mi run"],
+["2026-10-08","run","5.5 mi intervals"],
+["2026-10-09","lift","Pull + 3 mi run"],
+["2026-10-10","run","14 mi long run"],
+["2026-10-11","hyrox","Hyrox circuit — ~50% volume"],
+["2026-10-12","lift","Legs + Sled (light)"],
+["2026-10-13","run","6 mi easy"],
+["2026-10-14","lift","Push + 3 mi run"],
+["2026-10-15","run","6 mi intervals"],
+["2026-10-16","lift","Pull + 3 mi run"],
+["2026-10-17","run","15 mi long run"],
+["2026-10-18","rest","Rest / easy"],
+["2026-10-19","lift","Legs + Sled (light)"],
+["2026-10-20","run","6 mi easy"],
+["2026-10-21","lift","Push + 3 mi run"],
+["2026-10-22","run","6 mi intervals"],
+["2026-10-23","lift","Pull + 3 mi run"],
+["2026-10-24","run","16 mi long run"],
+["2026-10-25","hyrox","Hyrox circuit — ~40% volume"],
+["2026-10-26","lift","Legs (light, no sled)"],
+["2026-10-27","run","6.5 mi easy"],
+["2026-10-28","lift","Push (light) + 3 mi run"],
+["2026-10-29","run","6 mi intervals"],
+["2026-10-30","lift","Pull (light) + 3 mi run"],
+["2026-10-31","run","18 mi long run"],
+["2026-11-01","rest","Rest / easy"],
+["2026-11-02","lift","Legs (light, no sled)"],
+["2026-11-03","run","6.5 mi easy"],
+["2026-11-04","lift","Push (light) + 3 mi run"],
+["2026-11-05","run","6 mi intervals"],
+["2026-11-06","lift","Pull (light) + 3 mi run"],
+["2026-11-07","run","19 mi long run"],
+["2026-11-08","rest","Rest / easy"],
+["2026-11-09","lift","Legs (very light)"],
+["2026-11-10","run","6 mi easy"],
+["2026-11-11","lift","Push (light) + 2.5 mi run"],
+["2026-11-12","run","5 mi easy"],
+["2026-11-13","lift","Pull (light) + 2.5 mi run"],
+["2026-11-14","run","20 mi long run — PEAK LONG RUN"],
+["2026-11-15","rest","Rest"],
+["2026-11-16","rest","Rest"],
+["2026-11-17","run","5 mi easy"],
+["2026-11-18","lift","Light full-body + 2 mi run"],
+["2026-11-19","run","4 mi easy"],
+["2026-11-20","rest","Rest"],
+["2026-11-21","run","12 mi long run"],
+["2026-11-22","rest","Rest"],
+["2026-11-23","rest","Rest"],
+["2026-11-24","run","4 mi easy"],
+["2026-11-25","lift","Light full-body + 2 mi run"],
+["2026-11-26","run","3 mi easy w/ strides"],
+["2026-11-27","rest","Rest"],
+["2026-11-28","run","8 mi long run"],
+["2026-11-29","rest","Rest"],
+["2026-11-30","rest","Rest"],
+["2026-12-01","rest","Rest"],
+["2026-12-02","run","Easy 4 mi"],
+["2026-12-03","run","Easy 3 mi w/ strides"],
+["2026-12-04","rest","Rest"],
+["2026-12-05","run","Shakeout 2 mi"],
+["2026-12-06","race","FULL MARATHON — 26.2 mi — San Antonio, TX"]
+];
+
+var PHASES = [
+  {name:"Base + Legs", sub:"fix the leg-training gap, build aerobic base", start:"2026-08-03", end:"2026-08-30"},
+  {name:"Hyrox Conditioning + Marathon Base", sub:"steady Hyrox maintenance, long run climbs to 13 mi", start:"2026-08-31", end:"2026-10-04"},
+  {name:"Marathon-Specific Build", sub:"long run climbs 14 → 20 mi, peaks 3 weeks out", start:"2026-10-05", end:"2026-11-15"},
+  {name:"Taper + Race", sub:"3-week taper, race day Dec 6", start:"2026-11-16", end:"2026-12-06"}
+];
+
+var TYPE_LABEL = {run:"Run", lift:"Lift", hyrox:"Hyrox", rest:"Rest", race:"Race"};
+var DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+var RACE_DATE = "2026-12-06";
+
+var SCHEDULE = RAW.map(function(r){
+  var d = parseDate(r[0]);
+  return {date:r[0], dow:DOW[d.getDay()], type:r[1], session:r[2], jsdate:d};
+});
+var SCHED_BY_DATE = {};
+SCHEDULE.forEach(function(e){ SCHED_BY_DATE[e.date] = e; });
+
+function parseDate(s){
+  var p = s.split("-");
+  return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
+}
+function fmtDate(s){
+  var d = parseDate(s);
+  return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+}
+function fmtDateShort(s){
+  var p = s.split("-");
+  return p[1]+"/"+p[2];
+}
+function todayStr(){
+  var d = new Date();
+  var y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
+  return y+"-"+m+"-"+day;
+}
+function phaseFor(dateStr){
+  for (var i=0;i<PHASES.length;i++){
+    if (dateStr >= PHASES[i].start && dateStr <= PHASES[i].end) return PHASES[i];
+  }
+  return null;
+}
+function mondayOf(dateStr){
+  var d = parseDate(dateStr);
+  var dow = d.getDay();
+  var diff = dow === 0 ? -6 : 1 - dow;
+  d.setDate(d.getDate()+diff);
+  return d;
+}
+function addDays(d, n){
+  var nd = new Date(d);
+  nd.setDate(nd.getDate()+n);
+  return nd;
+}
+function toDateStr(d){
+  var y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
+  return y+"-"+m+"-"+day;
+}
+
+/* ============ STATE / PERSISTENCE ============ */
+var STORE_KEY = "raceclock_v1";
+var state = loadState();
+
+function defaultState(){
+  return {
+    completions: {},
+    weights: [],
+    shoes: [
+      {id:"s1", name:"Asics Gel Nimbus 28", carbon:false},
+      {id:"s2", name:"Brooks Ghost", carbon:false},
+      {id:"s3", name:"Asics Novablast 5", carbon:false}
+    ],
+    shoeLogs: [
+      {shoeId:"s1", date:todayStr(), miles:50},
+      {shoeId:"s2", date:todayStr(), miles:30},
+      {shoeId:"s3", date:todayStr(), miles:50}
+    ],
+    selectedDate: todayStr(),
+    weekAnchor: toDateStr(mondayOf(todayStr()))
+  };
+}
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultState();
+    var parsed = JSON.parse(raw);
+    var def = defaultState();
+    for (var k in def){ if (!(k in parsed)) parsed[k] = def[k]; }
+    return parsed;
+  }catch(e){ return defaultState(); }
+}
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* ============ TAB SWITCHING ============ */
+var tabs = ["today","week","plan","weight","shoes","info"];
+function switchTab(name){
+  tabs.forEach(function(t){
+    document.getElementById("view-"+t).classList.toggle("active", t===name);
+  });
+  document.querySelectorAll(".tabbtn").forEach(function(b){
+    b.classList.toggle("active", b.dataset.tab===name);
+  });
+  window.scrollTo(0,0);
+}
+document.querySelectorAll(".tabbtn").forEach(function(b){
+  b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
+});
+
+/* ============ HEADER COUNTDOWN ============ */
+function renderCountdown(){
+  var t = todayStr();
+  var diffMs = parseDate(RACE_DATE) - parseDate(t);
+  var days = Math.round(diffMs / 86400000);
+  var numEl = document.getElementById("countdownNum");
+  var lblEl = document.getElementById("countdownLbl");
+  if (days > 0){ numEl.textContent = days; lblEl.textContent = "days to race"; }
+  else if (days === 0){ numEl.textContent = "🏁"; lblEl.textContent = "race day"; }
+  else { numEl.textContent = "26.2"; lblEl.textContent = "miles, done"; }
+}
+
+/* ============ TODAY VIEW ============ */
+function renderToday(){
+  var el = document.getElementById("view-today");
+  var t = todayStr();
+  var entry = SCHED_BY_DATE[t];
+  var html = "";
+
+  if (!entry){
+    var beforeStart = t < SCHEDULE[0].date;
+    html += '<div class="card empty">'+(beforeStart ? "Training starts "+fmtDate(SCHEDULE[0].date)+". Rest up." : "Outside the plan window — race day has passed. Nice work.")+'</div>';
+    el.innerHTML = html;
+    return;
+  }
+
+  var comp = state.completions[t] || {done:false, note:""};
+  var phase = phaseFor(t);
+
+  html += '<div class="card today-card '+entry.type+'">';
+  html += '<div class="today-date mono">'+fmtDate(t).toUpperCase()+'</div>';
+  html += '<span class="type-pill '+entry.type+'"><span class="dot '+entry.type+'"></span>'+TYPE_LABEL[entry.type]+'</span>';
+  html += '<div class="today-session">'+escapeHtml(entry.session)+'</div>';
+  if (phase) html += '<div class="today-phase">Phase: '+escapeHtml(phase.name)+'</div>';
+
+  html += '<button class="done-toggle '+(comp.done?"done":"")+'" id="todayDoneBtn">';
+  html += '<span class="check"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8"/></svg></span>';
+  html += '<span>'+(comp.done ? "Marked done — nice work" : "Mark today done")+'</span>';
+  html += '</button>';
+
+  html += '<label class="field-label">Note — actual miles, how it felt</label>';
+  html += '<textarea id="todayNote" placeholder="e.g. 2.6 mi, legs felt heavy but pace was fine">'+escapeHtml(comp.note||"")+'</textarea>';
+  html += '</div>';
+
+  if (entry.type !== "rest"){
+    html += '<div class="tip-card"><b>Reminder:</b> if soreness is hurting run quality, drop a lifting set or the Hyrox circuit before dropping a run. Running is the priority all the way through.</div>';
+  }
+
+  el.innerHTML = html;
+
+  document.getElementById("todayDoneBtn").addEventListener("click", function(){
+    var c = state.completions[t] || {done:false, note:""};
+    c.done = !c.done;
+    state.completions[t] = c;
+    saveState();
+    renderToday();
+    renderWeek();
+  });
+  var noteEl = document.getElementById("todayNote");
+  noteEl.addEventListener("change", function(){
+    var c = state.completions[t] || {done:false, note:""};
+    c.note = noteEl.value;
+    state.completions[t] = c;
+    saveState();
+  });
+}
+
+/* ============ WEEK VIEW ============ */
+function renderWeek(){
+  var el = document.getElementById("view-week");
+  var anchor = parseDate(state.weekAnchor);
+  var days = [];
+  for (var i=0;i<7;i++) days.push(toDateStr(addDays(anchor,i)));
+
+  var html = '<div class="week-nav">';
+  html += '<button class="navbtn" id="weekPrev">‹</button>';
+  html += '<div class="weeklabel">Week of <b>'+fmtDate(days[0])+'</b><br>through '+fmtDate(days[6])+'</div>';
+  html += '<button class="navbtn" id="weekNext">›</button>';
+  html += '</div>';
+
+  var t = todayStr();
+  var isCurrentWeek = state.weekAnchor === toDateStr(mondayOf(t));
+  if (!isCurrentWeek){
+    html += '<button class="btn secondary" id="weekThisWeek" style="margin-bottom:14px;">Jump to this week</button>';
+  }
+
+  days.forEach(function(dstr){
+    var entry = SCHED_BY_DATE[dstr];
+    if (!entry) return;
+    var comp = state.completions[dstr] || {done:false};
+    var isToday = dstr === t;
+    var selected = dstr === state.selectedDate;
+    html += '<div class="day-row '+(isToday?"is-today":"")+'" data-date="'+dstr+'">';
+    html += '<div class="daybadge"><div class="dow">'+entry.dow+'</div><div class="dnum">'+fmtDateShort(dstr)+'</div></div>';
+    html += '<div class="content"><div class="sess">'+escapeHtml(entry.session)+'</div>';
+    html += '<div class="pill-row"><span class="type-pill '+entry.type+'"><span class="dot '+entry.type+'"></span>'+TYPE_LABEL[entry.type]+'</span></div></div>';
+    html += '<button class="checkbtn '+(comp.done?"done":"")+'" data-checkdate="'+dstr+'"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8"/></svg></button>';
+    html += '</div>';
+    if (selected){
+      html += renderDayDetail(dstr);
+    }
+  });
+
+  el.innerHTML = html;
+
+  document.getElementById("weekPrev").addEventListener("click", function(){
+    state.weekAnchor = toDateStr(addDays(parseDate(state.weekAnchor), -7));
+    saveState(); renderWeek();
+  });
+  document.getElementById("weekNext").addEventListener("click", function(){
+    state.weekAnchor = toDateStr(addDays(parseDate(state.weekAnchor), 7));
+    saveState(); renderWeek();
+  });
+  var twBtn = document.getElementById("weekThisWeek");
+  if (twBtn) twBtn.addEventListener("click", function(){
+    state.weekAnchor = toDateStr(mondayOf(t));
+    saveState(); renderWeek();
+  });
+
+  el.querySelectorAll(".checkbtn").forEach(function(b){
+    b.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      var d = b.dataset.checkdate;
+      var c = state.completions[d] || {done:false, note:""};
+      c.done = !c.done;
+      state.completions[d] = c;
+      saveState();
+      renderWeek();
+      if (d === todayStr()) renderToday();
+    });
+  });
+  el.querySelectorAll(".day-row").forEach(function(row){
+    row.addEventListener("click", function(){
+      var d = row.dataset.date;
+      state.selectedDate = (state.selectedDate === d) ? null : d;
+      saveState();
+      renderWeek();
+    });
+  });
+}
+
+function renderDayDetail(dstr){
+  var entry = SCHED_BY_DATE[dstr];
+  var comp = state.completions[dstr] || {done:false, note:""};
+  var phase = phaseFor(dstr);
+  var h = '<div class="card day-detail">';
+  h += '<div class="today-date mono">'+fmtDate(dstr).toUpperCase()+'</div>';
+  h += '<span class="type-pill '+entry.type+'"><span class="dot '+entry.type+'"></span>'+TYPE_LABEL[entry.type]+'</span>';
+  h += '<div class="today-session">'+escapeHtml(entry.session)+'</div>';
+  if (phase) h += '<div class="today-phase">Phase: '+escapeHtml(phase.name)+'</div>';
+  h += '<label class="field-label">Note</label>';
+  h += '<textarea data-notedate="'+dstr+'" placeholder="actual miles, how it felt">'+escapeHtml(comp.note||"")+'</textarea>';
+  h += '</div>';
+  return h;
+}
+
+/* delegated listener for day-detail notes, attached once */
+document.getElementById("view-week").addEventListener("change", function(ev){
+  var t = ev.target;
+  if (t.matches("textarea[data-notedate]")){
+    var d = t.dataset.notedate;
+    var c = state.completions[d] || {done:false, note:""};
+    c.note = t.value;
+    state.completions[d] = c;
+    saveState();
+  }
+});
+document.getElementById("view-week").addEventListener("click", function(ev){
+  if (ev.target.closest(".day-detail")) ev.stopPropagation();
+});
+
+/* ============ PLAN VIEW ============ */
+function renderPlan(){
+  var el = document.getElementById("view-plan");
+  var html = "";
+  var t = todayStr();
+  var curPhaseIdx = PHASES.findIndex(function(p){ return t>=p.start && t<=p.end; });
+
+  PHASES.forEach(function(phase, pi){
+    var entriesInPhase = SCHEDULE.filter(function(e){ return e.date>=phase.start && e.date<=phase.end; });
+    var weekMap = {};
+    var weekOrder = [];
+    entriesInPhase.forEach(function(e){
+      var wk = toDateStr(mondayOf(e.date));
+      if (!weekMap[wk]){ weekMap[wk]=[]; weekOrder.push(wk); }
+      weekMap[wk].push(e);
+    });
+
+    html += '<details class="phase" '+(pi===curPhaseIdx?"open":"")+'>';
+    html += '<summary><div><div>'+escapeHtml(phase.name)+'<span class="sub">'+escapeHtml(phase.sub)+'</span></div></div><span class="arrow">▸</span></summary>';
+    html += '<div class="phase-body">';
+    weekOrder.forEach(function(wk){
+      var wkEntries = weekMap[wk];
+      var isCurWk = wk === toDateStr(mondayOf(t));
+      html += '<details class="wk" '+(isCurWk?"open":"")+'><summary>Week of '+fmtDate(wk)+'</summary>';
+      wkEntries.forEach(function(e){
+        html += '<div class="plan-row"><span class="dot '+e.type+'"></span><span class="pdate mono">'+fmtDateShort(e.date)+' '+e.dow+'</span><span class="psess">'+escapeHtml(e.session)+'</span></div>';
+      });
+      html += '</details>';
+    });
+    html += '</div></details>';
+  });
+
+  el.innerHTML = html;
+}
+
+/* ============ WEIGHT VIEW ============ */
+var START_WEIGHT = 182, GOAL_WEIGHT = 168;
+function renderWeight(){
+  var el = document.getElementById("view-weight");
+  var sorted = state.weights.slice().sort(function(a,b){ return a.date<b.date?1:-1; });
+  var current = sorted.length ? sorted[0].weight : START_WEIGHT;
+  var pct = ((START_WEIGHT - current) / (START_WEIGHT - GOAL_WEIGHT)) * 100;
+  pct = Math.max(0, Math.min(100, pct));
+
+  var html = '<div class="section-title">Progress</div>';
+  html += '<div class="card">';
+  html += '<div class="weight-hero"><div class="cur">'+current.toFixed(1)+'<span> lb</span></div><div class="goal">start '+START_WEIGHT+' → goal '+GOAL_WEIGHT+'</div></div>';
+  html += '<div class="progress-track"><div class="progress-fill" style="width:'+pct.toFixed(1)+'%"></div></div>';
+  html += '<div class="progress-labels"><span>'+START_WEIGHT+'</span><span>'+pct.toFixed(0)+'% to goal</span><span>'+GOAL_WEIGHT+'</span></div>';
+  if (sorted.length >= 2) html += sparkline(sorted.slice(0,14).reverse());
+  html += '</div>';
+
+  html += '<div class="section-title">Log weight</div>';
+  html += '<div class="card">';
+  html += '<label class="field-label">Date</label><input type="date" id="wDate" class="mono-input" value="'+todayStr()+'">';
+  html += '<label class="field-label">Weight (lb)</label><input type="number" id="wWeight" class="mono-input" step="0.1" placeholder="e.g. 179.4">';
+  html += '<button class="btn" id="wAdd">Log weight</button>';
+  html += '</div>';
+
+  html += '<div class="section-title">History</div>';
+  html += '<div class="card">';
+  if (!sorted.length){
+    html += '<div class="empty">No entries yet.</div>';
+  } else {
+    sorted.forEach(function(w){
+      html += '<div class="hist-row"><span class="hdate">'+fmtDate(w.date)+'</span><span class="hweight">'+w.weight.toFixed(1)+' lb</span><button class="hdel" data-wdel="'+w.date+'">✕</button></div>';
+    });
+  }
+  html += '</div>';
+
+  el.innerHTML = html;
+
+  document.getElementById("wAdd").addEventListener("click", function(){
+    var d = document.getElementById("wDate").value || todayStr();
+    var w = parseFloat(document.getElementById("wWeight").value);
+    if (!w || w<=0) return;
+    state.weights = state.weights.filter(function(x){ return x.date!==d; });
+    state.weights.push({date:d, weight:w});
+    saveState();
+    renderWeight();
+  });
+  el.querySelectorAll("[data-wdel]").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.weights = state.weights.filter(function(x){ return x.date!==b.dataset.wdel; });
+      saveState();
+      renderWeight();
+    });
+  });
+}
+function sparkline(points){
+  if (points.length < 2) return "";
+  var w=280,h=54,pad=4;
+  var vals = points.map(function(p){return p.weight;});
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  if (min===max){ min-=1; max+=1; }
+  var stepX = (w-pad*2)/(points.length-1);
+  var pts = points.map(function(p,i){
+    var x = pad + i*stepX;
+    var y = h - pad - ((p.weight-min)/(max-min))*(h-pad*2);
+    return x.toFixed(1)+","+y.toFixed(1);
+  });
+  var line = pts.join(" ");
+  var last = pts[pts.length-1].split(",");
+  var areaPath = "M"+pad+","+h+" L"+line.replace(/ /g," L")+" L"+(w-pad)+","+h+" Z";
+  return '<div class="sparkline-wrap"><svg viewBox="0 0 '+w+' '+h+'" width="100%" height="'+h+'" preserveAspectRatio="none">'+
+    '<path d="'+areaPath+'" fill="rgba(255,106,57,.12)" stroke="none"/>'+
+    '<polyline points="'+line+'" fill="none" stroke="var(--run)" stroke-width="2"/>'+
+    '<circle cx="'+last[0]+'" cy="'+last[1]+'" r="3" fill="var(--run)"/>'+
+    '</svg></div>';
+}
+
+/* ============ SHOES VIEW ============ */
+function shoeMiles(id){
+  return state.shoeLogs.filter(function(l){ return l.shoeId===id; }).reduce(function(s,l){ return s+l.miles; }, 0);
+}
+var CARBON_FIRST_RUN = "2026-10-05";
+var CARBON_BUY_BY = "2026-09-21";
+function renderCarbonReminder(){
+  var hasCarbon = state.shoes.some(function(s){ return s.carbon; });
+  if (hasCarbon) return "";
+  var t = todayStr();
+  var daysToBuy = Math.round((parseDate(CARBON_BUY_BY) - parseDate(t)) / 86400000);
+  var urgent = daysToBuy <= 7;
+  var html = '<div class="section-title">Carbon racer reminder</div>';
+  html += '<div class="tip-card" style="margin-top:0;border-left-color:'+(urgent?"var(--warn)":"var(--race)")+';">';
+  if (daysToBuy > 0){
+    html += '<b>Buy your carbon-plated race shoe soon.</b> Aim to have it in hand by <b>'+fmtDate(CARBON_BUY_BY)+'</b> ('+daysToBuy+' day'+(daysToBuy===1?"":"s")+' from now) so it can start getting easy break-in miles when Week 10 begins ('+fmtDate(CARBON_FIRST_RUN)+'). See the shortlist below — once you add it here and mark it "carbon racer," this reminder goes away.';
+  } else {
+    html += '<b>Time to buy your carbon-plated race shoe</b> — you\'re past the ideal order-by date. Order it now so it can still get some easy break-in miles before taper. See the shortlist below.';
+  }
+  html += '</div>';
+  return html;
+}
+function renderShoes(){
+  var el = document.getElementById("view-shoes");
+  var html = renderCarbonReminder();
+  html += '<div class="section-title">Rotation</div>';
+  html += '<div class="card">';
+
+  state.shoes.forEach(function(shoe){
+    var miles = shoeMiles(shoe.id);
+    var limit = shoe.carbon ? 150 : 350;
+    var pct = Math.min(100, (miles/limit)*100);
+    var flagged = miles >= limit;
+    html += '<div class="card shoe-card '+(flagged?"flag":"")+'" style="margin-bottom:10px;">';
+    html += '<div class="shoe-head">';
+    html += '<div style="flex:1;min-width:0;"><input type="text" class="shoe-name-input" data-shoerename="'+shoe.id+'" value="'+escapeHtml(shoe.name)+'">';
+    html += '<div class="shoe-tags">'+(shoe.carbon?'<span class="tag carbon">Carbon racer</span>':'<span class="tag">Daily trainer</span>')+'</div></div>';
+    html += '<div class="shoe-miles">'+miles.toFixed(1)+'<span> mi</span></div>';
+    html += '</div>';
+    html += '<div class="shoe-bar-track"><div class="shoe-bar-fill '+(flagged?"warn":"")+'" style="width:'+pct+'%"></div></div>';
+    if (flagged){
+      html += '<div class="shoe-warn-text">'+(shoe.carbon ? "Performance may be declining — save remaining miles for race day." : "Consider replacing — past typical daily-trainer lifespan.")+'</div>';
+    }
+    html += '<div class="shoe-actions">';
+    html += '<button class="icon-btn" data-togglecarbon="'+shoe.id+'">'+(shoe.carbon?"Unmark carbon":"Mark as carbon racer")+'</button>';
+    html += '<button class="icon-btn del" data-delshoe="'+shoe.id+'">Delete</button>';
+    html += '</div>';
+    html += '</div>';
+  });
+  html += '<div class="add-shoe-row"><input type="text" id="newShoeName" placeholder="New shoe name"><button class="btn small" id="addShoeBtn">Add</button></div>';
+  html += '</div>';
+
+  html += '<div class="section-title">Log miles</div>';
+  html += '<div class="card">';
+  if (state.shoes.length){
+    html += '<label class="field-label">Shoe</label><select id="logShoeSel">';
+    state.shoes.forEach(function(s){ html += '<option value="'+s.id+'">'+escapeHtml(s.name)+'</option>'; });
+    html += '</select>';
+    html += '<label class="field-label">Miles</label><input type="number" id="logMiles" class="mono-input" step="0.1" placeholder="e.g. 6.2">';
+    html += '<label class="field-label">Date</label><input type="date" id="logDate" class="mono-input" value="'+todayStr()+'">';
+    html += '<button class="btn" id="logMilesBtn">Log miles</button>';
+  } else {
+    html += '<div class="empty">Add a shoe first.</div>';
+  }
+  html += '</div>';
+
+  html += '<div class="section-title">Rotation reference</div>';
+  html += '<div class="card">';
+  html += '<div class="rotation-grid">';
+  html += '<div class="rotation-item"><div class="rday">Saturday · long run</div><div class="rwhat">Most-cushioned shoe (e.g. Nimbus)</div></div>';
+  html += '<div class="rotation-item"><div class="rday">Thursday · intervals</div><div class="rwhat">Lighter, more responsive shoe (e.g. Ghost)</div></div>';
+  html += '<div class="rotation-item"><div class="rday">Easy days</div><div class="rwhat">Alternate across the rotation</div></div>';
+  html += '<div class="rotation-item"><div class="rday">Not enforced</div><div class="rwhat">Just a reminder, log what you actually wore</div></div>';
+  html += '</div></div>';
+
+  html += '<div class="section-title">Carbon racer break-in plan</div>';
+  html += '<div class="card"><div class="table-scroll"><table class="ref-table"><tr><th>Phase</th><th>What to do</th></tr>';
+  [
+    ["Weeks 1–9 (base build)","Daily trainer rotation only — no carbon shoe yet"],
+    ["First carbon shoe run","One easy 2–3 mi jog, no pace pressure"],
+    ["Following 2 weeks","Wear for Thursday tempo/interval day only"],
+    ["3–4 weeks before race","One medium-long run in it — test fueling/socks, not the biggest long run"],
+    ["Peak long run week","Back to daily trainer — don't test on the biggest mileage day"],
+    ["Taper weeks","Short strides/shakeouts only, to preserve shoe life for race day"],
+    ["Race day","Should have ~20–30 miles on it — broken in but still fresh"]
+  ].forEach(function(r){ html += '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'; });
+  html += '</table></div></div>';
+
+  html += '<div class="section-title">Carbon racer shortlist</div>';
+  html += '<div class="card"><div class="table-scroll"><table class="ref-table"><tr><th>Shoe</th><th>Price</th><th>Why</th></tr>';
+  [
+    ["Nike Alphafly 3","~$285","Most stable + most cushioned carbon racer available"],
+    ["Hoka Cielo X1 3.0","~$275","Centered cutout channel gives more stability than most max-stack racers"],
+    ["Hoka Rocket X 3","~$230","Most stability-focused — best for injury prevention priority"],
+    ["Asics Metaspeed Sky Tokyo","~$250","Same brand family as the Nimbus; cushioned + stable"],
+    ["New Balance FuelCell SC Elite v5","~$230","Comfort + connected road feel over distance"],
+    ["Puma Deviate Nitro Elite 4","~$225","Best fit/performance balance for rearfoot strikers"]
+  ].forEach(function(r){ html += '<tr><td>'+r[0]+'</td><td class="mono">'+r[1]+'</td><td>'+r[2]+'</td></tr>'; });
+  html += '</table></div></div>';
+
+  el.innerHTML = html;
+
+  el.querySelectorAll("[data-shoerename]").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      var shoe = state.shoes.find(function(s){ return s.id===inp.dataset.shoerename; });
+      var v = inp.value.trim();
+      if (v){ shoe.name = v; saveState(); }
+      else { inp.value = shoe.name; }
+    });
+  });
+  el.querySelectorAll("[data-togglecarbon]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var shoe = state.shoes.find(function(s){ return s.id===b.dataset.togglecarbon; });
+      shoe.carbon = !shoe.carbon;
+      saveState(); renderShoes();
+    });
+  });
+  el.querySelectorAll("[data-delshoe]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (!confirm("Delete this shoe and its mileage log?")) return;
+      var id = b.dataset.delshoe;
+      state.shoes = state.shoes.filter(function(s){ return s.id!==id; });
+      state.shoeLogs = state.shoeLogs.filter(function(l){ return l.shoeId!==id; });
+      saveState(); renderShoes();
+    });
+  });
+  var addShoeBtn = document.getElementById("addShoeBtn");
+  if (addShoeBtn) addShoeBtn.addEventListener("click", function(){
+    var inp = document.getElementById("newShoeName");
+    var v = inp.value.trim();
+    if (!v) return;
+    state.shoes.push({id:"s"+Date.now(), name:v, carbon:false});
+    saveState(); renderShoes();
+  });
+  var newShoeInput = document.getElementById("newShoeName");
+  if (newShoeInput) newShoeInput.addEventListener("keydown", function(ev){
+    if (ev.key === "Enter"){ ev.preventDefault(); document.getElementById("addShoeBtn").click(); }
+  });
+  var logBtn = document.getElementById("logMilesBtn");
+  if (logBtn) logBtn.addEventListener("click", function(){
+    var shoeId = document.getElementById("logShoeSel").value;
+    var miles = parseFloat(document.getElementById("logMiles").value);
+    var date = document.getElementById("logDate").value || todayStr();
+    if (!miles || miles<=0) return;
+    state.shoeLogs.push({shoeId:shoeId, date:date, miles:miles});
+    saveState(); renderShoes();
+  });
+}
+
+/* ============ INFO VIEW ============ */
+function renderInfo(){
+  var el = document.getElementById("view-info");
+  var html = "";
+
+  html += '<div class="section-title">Golden rule</div>';
+  html += '<div class="tip-card" style="margin-top:0;"><b>If soreness is hurting run quality</b>, drop a lifting set or the Hyrox circuit before dropping a run. Running is the priority all the way through. Weight goal is baked in at roughly 1 lb/week, 182 → 168 by race week — no separate diet plan needed.</div>';
+
+  var refs = [
+    ["Legs Day", ["Back squat or goblet squat 4x8","Romanian deadlift 3x10","Walking lunges 3x12/leg","Leg press 3x12","Standing calf raise 3x15","Plank + side plank 3x30–45s/side"]],
+    ["Legs + Sled (Phase 2+, lighter after Phase 2)", ["Back squat 4x6–8","Weighted walking lunges 3x16 steps","Sled push 4x25m","Sled pull 4x25m","Farmers carry 3x40m heavy","Weighted plank / hanging knee raise 3 sets"]],
+    ["Push Day", ["Chest press 3x10","Incline chest press 3x10","Shoulder press 3x10","Flys 2x12","Dips 3x max"]],
+    ["Pull Day", ["Lat pulldown 3x10","Seated row 3x10","Close-grip lat pulldown 2x10","Barbell curl 2x10","Neutral-grip rope pull 2x12","Wrist curls 2x15"]]
+  ];
+  refs.forEach(function(r){
+    html += '<div class="section-title">'+r[0]+'</div><div class="card"><ul style="margin:0;padding-left:18px;">';
+    r[1].forEach(function(x){ html += '<li style="font-size:13px;color:var(--text-dim);margin-bottom:4px;">'+x+'</li>'; });
+    html += '</ul></div>';
+  });
+
+  html += '<div class="section-title">Interval runs (Thu, Phases 1–2)</div>';
+  html += '<div class="card"><p class="body-text">0.5 mi easy warm-up, alternate 400m hard (7–8/10 effort) with 400m easy jog recovery, 0.5 mi cool-down.<br><b>3 mi</b> = 6 hard reps · <b>4 mi</b> = 8 reps · <b>5 mi</b> = 10 reps · <b>6 mi</b> = 12 reps.</p></div>';
+
+  html += '<div class="section-title">Hyrox circuit (Sun, Phase 2–3)</div>';
+  html += '<div class="card"><p class="body-text">1000m SkiErg/row → 50m sled push → 50m sled pull → 80m burpee broad jumps → 1000m row → 200m farmers carry → 100m sandbag lunges → 100 wall balls.<br>Volume noted per week is roughly that % of full race volume/rest.</p></div>';
+
+  html += '<div class="section-title">The race</div>';
+  html += '<div class="card"><p class="body-text"><b>Full marathon — 26.2 mi</b><br>Sunday, December 6, 2026 · San Antonio, TX<br>Decision is locked in: full marathon, all in. No separate Hyrox race on the calendar — the Hyrox-style conditioning stays in every week as ongoing strength-endurance work.</p></div>';
+
+  el.innerHTML = html;
+}
+
+function escapeHtml(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* ============ INIT ============ */
+renderCountdown();
+renderToday();
+renderWeek();
+renderPlan();
+renderWeight();
+renderShoes();
+renderInfo();
+
+})();
+</script>
+</body>
+</html>
