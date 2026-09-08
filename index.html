@@ -265,7 +265,6 @@
   .shoe-name-input:hover,.shoe-name-input:focus{background:var(--surface-2);border-color:var(--border);}
   .shoe-tags{display:flex;gap:6px;margin-top:4px;}
   .tag{font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:100px;background:var(--surface-2);color:var(--text-dim);}
-  .tag.carbon{background:var(--race-bg);color:var(--race);}
   .shoe-miles{font-family:var(--font-mono);font-size:22px;font-weight:600;text-align:right;flex-shrink:0;}
   .shoe-miles span{font-size:11px;color:var(--text-dim);font-weight:400;}
   .shoe-bar-track{height:6px;background:var(--surface-2);border-radius:100px;margin-top:10px;overflow:hidden;}
@@ -535,9 +534,9 @@ function defaultState(){
     completions: {},
     weights: [],
     shoes: [
-      {id:"s1", name:"Asics Gel Nimbus 28", carbon:false},
-      {id:"s2", name:"Brooks Ghost", carbon:false},
-      {id:"s3", name:"Asics Novablast 5", carbon:false}
+      {id:"s1", name:"Asics Gel Nimbus 28"},
+      {id:"s2", name:"Brooks Ghost"},
+      {id:"s3", name:"Asics Novablast 5"}
     ],
     shoeLogs: [
       {shoeId:"s1", date:todayStr(), miles:50},
@@ -892,47 +891,27 @@ function sparkline(points){
 function shoeMiles(id){
   return state.shoeLogs.filter(function(l){ return l.shoeId===id; }).reduce(function(s,l){ return s+l.miles; }, 0);
 }
-var CARBON_FIRST_RUN = "2026-10-05";
-var CARBON_BUY_BY = "2026-09-21";
-function renderCarbonReminder(){
-  var hasCarbon = state.shoes.some(function(s){ return s.carbon; });
-  if (hasCarbon) return "";
-  var t = todayStr();
-  var daysToBuy = Math.round((parseDate(CARBON_BUY_BY) - parseDate(t)) / 86400000);
-  var urgent = daysToBuy <= 7;
-  var html = '<div class="section-title">Carbon racer reminder</div>';
-  html += '<div class="tip-card" style="margin-top:0;border-left-color:'+(urgent?"var(--warn)":"var(--race)")+';">';
-  if (daysToBuy > 0){
-    html += '<b>Buy your carbon-plated race shoe soon.</b> Aim to have it in hand by <b>'+fmtDate(CARBON_BUY_BY)+'</b> ('+daysToBuy+' day'+(daysToBuy===1?"":"s")+' from now) so it can start getting easy break-in miles when Week 10 begins ('+fmtDate(CARBON_FIRST_RUN)+'). See the shortlist below — once you add it here and mark it "carbon racer," this reminder goes away.';
-  } else {
-    html += '<b>Time to buy your carbon-plated race shoe</b> — you\'re past the ideal order-by date. Order it now so it can still get some easy break-in miles before taper. See the shortlist below.';
-  }
-  html += '</div>';
-  return html;
-}
 function renderShoes(){
   var el = document.getElementById("view-shoes");
-  var html = renderCarbonReminder();
-  html += '<div class="section-title">Rotation</div>';
+  var html = '<div class="section-title">Rotation</div>';
   html += '<div class="card">';
 
   state.shoes.forEach(function(shoe){
     var miles = shoeMiles(shoe.id);
-    var limit = shoe.carbon ? 150 : 350;
+    var limit = 350;
     var pct = Math.min(100, (miles/limit)*100);
     var flagged = miles >= limit;
     html += '<div class="card shoe-card '+(flagged?"flag":"")+'" style="margin-bottom:10px;">';
     html += '<div class="shoe-head">';
     html += '<div style="flex:1;min-width:0;"><input type="text" class="shoe-name-input" data-shoerename="'+shoe.id+'" value="'+escapeHtml(shoe.name)+'">';
-    html += '<div class="shoe-tags">'+(shoe.carbon?'<span class="tag carbon">Carbon racer</span>':'<span class="tag">Daily trainer</span>')+'</div></div>';
+    html += '<div class="shoe-tags"><span class="tag">Daily trainer</span></div></div>';
     html += '<div class="shoe-miles">'+miles.toFixed(1)+'<span> mi</span></div>';
     html += '</div>';
     html += '<div class="shoe-bar-track"><div class="shoe-bar-fill '+(flagged?"warn":"")+'" style="width:'+pct+'%"></div></div>';
     if (flagged){
-      html += '<div class="shoe-warn-text">'+(shoe.carbon ? "Performance may be declining — save remaining miles for race day." : "Consider replacing — past typical daily-trainer lifespan.")+'</div>';
+      html += '<div class="shoe-warn-text">Consider replacing — past typical daily-trainer lifespan.</div>';
     }
     html += '<div class="shoe-actions">';
-    html += '<button class="icon-btn" data-togglecarbon="'+shoe.id+'">'+(shoe.carbon?"Unmark carbon":"Mark as carbon racer")+'</button>';
     html += '<button class="icon-btn del" data-delshoe="'+shoe.id+'">Delete</button>';
     html += '</div>';
     html += '</div>';
@@ -963,31 +942,6 @@ function renderShoes(){
   html += '<div class="rotation-item"><div class="rday">Not enforced</div><div class="rwhat">Just a reminder, log what you actually wore</div></div>';
   html += '</div></div>';
 
-  html += '<div class="section-title">Carbon racer break-in plan</div>';
-  html += '<div class="card"><div class="table-scroll"><table class="ref-table"><tr><th>Phase</th><th>What to do</th></tr>';
-  [
-    ["Weeks 1–9 (base build)","Daily trainer rotation only — no carbon shoe yet"],
-    ["First carbon shoe run","One easy 2–3 mi jog, no pace pressure"],
-    ["Following 2 weeks","Wear for Thursday tempo/interval day only"],
-    ["3–4 weeks before race","One medium-long run in it — test fueling/socks, not the biggest long run"],
-    ["Peak long run week","Back to daily trainer — don't test on the biggest mileage day"],
-    ["Taper weeks","Short strides/shakeouts only, to preserve shoe life for race day"],
-    ["Race day","Should have ~20–30 miles on it — broken in but still fresh"]
-  ].forEach(function(r){ html += '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'; });
-  html += '</table></div></div>';
-
-  html += '<div class="section-title">Carbon racer shortlist</div>';
-  html += '<div class="card"><div class="table-scroll"><table class="ref-table"><tr><th>Shoe</th><th>Price</th><th>Why</th></tr>';
-  [
-    ["Nike Alphafly 3","~$285","Most stable + most cushioned carbon racer available"],
-    ["Hoka Cielo X1 3.0","~$275","Centered cutout channel gives more stability than most max-stack racers"],
-    ["Hoka Rocket X 3","~$230","Most stability-focused — best for injury prevention priority"],
-    ["Asics Metaspeed Sky Tokyo","~$250","Same brand family as the Nimbus; cushioned + stable"],
-    ["New Balance FuelCell SC Elite v5","~$230","Comfort + connected road feel over distance"],
-    ["Puma Deviate Nitro Elite 4","~$225","Best fit/performance balance for rearfoot strikers"]
-  ].forEach(function(r){ html += '<tr><td>'+r[0]+'</td><td class="mono">'+r[1]+'</td><td>'+r[2]+'</td></tr>'; });
-  html += '</table></div></div>';
-
   el.innerHTML = html;
 
   el.querySelectorAll("[data-shoerename]").forEach(function(inp){
@@ -999,13 +953,6 @@ function renderShoes(){
       inp.style.borderColor = "var(--hyrox)";
       clearTimeout(inp._hideTimer);
       inp._hideTimer = setTimeout(function(){ inp.style.borderColor = ""; }, 1200);
-    });
-  });
-  el.querySelectorAll("[data-togglecarbon]").forEach(function(b){
-    b.addEventListener("click", function(){
-      var shoe = state.shoes.find(function(s){ return s.id===b.dataset.togglecarbon; });
-      shoe.carbon = !shoe.carbon;
-      saveState(); renderShoes();
     });
   });
   el.querySelectorAll("[data-delshoe]").forEach(function(b){
@@ -1022,7 +969,7 @@ function renderShoes(){
     var inp = document.getElementById("newShoeName");
     var v = inp.value.trim();
     if (!v) return;
-    state.shoes.push({id:"s"+Date.now(), name:v, carbon:false});
+    state.shoes.push({id:"s"+Date.now(), name:v});
     saveState(); renderShoes();
   });
   var newShoeInput = document.getElementById("newShoeName");
