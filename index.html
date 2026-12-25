@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#12151b">
-<meta name="description" content="18-week marathon training dashboard — today's workout, weekly plan, weight and shoe mileage tracking.">
+<meta name="description" content="Marathon training dashboard — today's workout, weekly plan, weight and shoe mileage tracking.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -464,11 +464,64 @@ var RAW = [
 ["2026-12-03","run","Easy 3 mi w/ strides"],
 ["2026-12-04","rest","Rest"],
 ["2026-12-05","run","Shakeout 2 mi"],
-["2026-12-06","race","FULL MARATHON — 26.2 mi — San Antonio, TX"]
+["2026-12-06","race","FULL MARATHON — 26.2 mi — San Antonio, TX"],
+["2026-12-28","lift","Legs Day (light)"],
+["2026-12-29","run","4 mi easy"],
+["2026-12-30","lift","Push + 3 mi run"],
+["2026-12-31","run","4 mi easy w/ strides"],
+["2027-01-01","lift","Pull + 3 mi run"],
+["2027-01-02","run","10 mi long run"],
+["2027-01-03","run","2.5 mi easy"],
+["2027-01-04","lift","Legs Day"],
+["2027-01-05","run","5 mi easy"],
+["2027-01-06","lift","Push + 3 mi run"],
+["2027-01-07","run","5 mi w/ hill repeats — 6x 60s uphill"],
+["2027-01-08","lift","Pull + 3 mi run"],
+["2027-01-09","run","13 mi long run"],
+["2027-01-10","run","2.5 mi easy"],
+["2027-01-11","lift","Legs Day"],
+["2027-01-12","run","5.5 mi easy"],
+["2027-01-13","lift","Push + 3 mi run"],
+["2027-01-14","run","6 mi w/ hill repeats — 8x 60s uphill"],
+["2027-01-15","lift","Pull + 3 mi run"],
+["2027-01-16","run","16 mi long run"],
+["2027-01-17","run","2.5 mi easy"],
+["2027-01-18","lift","Legs Day (light)"],
+["2027-01-19","run","6 mi easy"],
+["2027-01-20","lift","Push + 3 mi run"],
+["2027-01-21","run","6 mi intervals — 10x 400m hard / 400m easy"],
+["2027-01-22","lift","Pull + 3 mi run"],
+["2027-01-23","run","18 mi long run — last 3 mi at race pace"],
+["2027-01-24","rest","Rest"],
+["2027-01-25","lift","Legs Day (very light)"],
+["2027-01-26","run","6 mi easy"],
+["2027-01-27","lift","Push (light) + 3 mi run"],
+["2027-01-28","run","5 mi easy"],
+["2027-01-29","lift","Pull (light) + 2.5 mi run"],
+["2027-01-30","run","20 mi long run — PEAK LONG RUN"],
+["2027-01-31","rest","Rest"],
+["2027-02-01","rest","Rest"],
+["2027-02-02","run","5 mi easy"],
+["2027-02-03","lift","Light full-body + 2 mi run"],
+["2027-02-04","run","4 mi easy w/ strides"],
+["2027-02-05","rest","Rest"],
+["2027-02-06","run","12 mi long run"],
+["2027-02-07","rest","Rest"],
+["2027-02-08","rest","Rest"],
+["2027-02-09","run","4 mi easy"],
+["2027-02-10","lift","Light full-body + 2 mi run"],
+["2027-02-11","run","3 mi easy w/ strides"],
+["2027-02-12","rest","Rest"],
+["2027-02-13","run","Shakeout 2 mi"],
+["2027-02-14","race","FULL MARATHON — 26.2 mi — Austin, TX"]
 ];
 
 var PHASES = [
-  {name:"Base + Legs", sub:"fix the leg-training gap, build aerobic base", start:"2026-08-03", end:"2026-08-30"},
+  {name:"Austin: Rebuild", sub:"ease back in after San Antonio, long run 10 mi", start:"2026-12-28", end:"2027-01-03"},
+  {name:"Austin: Build + Hills", sub:"long run 13 → 16 mi, Thursday hill repeats", start:"2027-01-04", end:"2027-01-17"},
+  {name:"Austin: Peak", sub:"long run 18 → 20 mi", start:"2027-01-18", end:"2027-01-31"},
+  {name:"Austin: Taper + Race", sub:"2-week taper, race day Feb 14", start:"2027-02-01", end:"2027-02-14"},
+  {name:"Base + Legs",sub:"fix the leg-training gap, build aerobic base", start:"2026-08-03", end:"2026-08-30"},
   {name:"Aerobic Build + Marathon Base", sub:"steady mileage growth, long run climbs to 13 mi", start:"2026-08-31", end:"2026-10-04"},
   {name:"Marathon-Specific Build", sub:"long run climbs 14 → 20 mi, peaks 3 weeks out", start:"2026-10-05", end:"2026-11-15"},
   {name:"Taper + Race", sub:"3-week taper, race day Dec 6", start:"2026-11-16", end:"2026-12-06"}
@@ -476,7 +529,8 @@ var PHASES = [
 
 var TYPE_LABEL = {run:"Run", lift:"Lift", hyrox:"Hyrox", rest:"Rest", race:"Race"};
 var DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-var RACE_DATE = "2026-12-06";
+var RACE_DATE = "2027-02-14";
+var NEXT_PLAN_START = "2026-12-28";
 
 var SCHEDULE = RAW.map(function(r){
   var d = parseDate(r[0]);
@@ -597,7 +651,10 @@ function renderToday(){
 
   if (!entry){
     var beforeStart = t < SCHEDULE[0].date;
-    html += '<div class="card empty">'+(beforeStart ? "Training starts "+fmtDate(SCHEDULE[0].date)+". Rest up." : "Outside the plan window — race day has passed. Nice work.")+'</div>';
+    var msg = beforeStart ? "Training starts "+fmtDate(SCHEDULE[0].date)+". Rest up."
+      : t < NEXT_PLAN_START ? "Recovery time. The Austin plan starts "+fmtDate(NEXT_PLAN_START)+"."
+      : "Outside the plan window — race day has passed. Nice work.";
+    html += '<div class="card empty">'+msg+'</div>';
     el.innerHTML = html;
     return;
   }
@@ -675,6 +732,10 @@ function renderWeek(){
   var isCurrentWeek = state.weekAnchor === toDateStr(mondayOf(t));
   if (!isCurrentWeek){
     html += '<button class="btn secondary" id="weekThisWeek" style="margin-bottom:14px;">Jump to this week</button>';
+  }
+
+  if (!days.some(function(d){ return SCHED_BY_DATE[d]; })){
+    html += '<div class="card empty">No sessions this week. The Austin plan starts '+fmtDate(NEXT_PLAN_START)+'.</div>';
   }
 
   days.forEach(function(dstr){
@@ -782,6 +843,7 @@ function renderPlan(){
   var html = "";
   var t = todayStr();
   var curPhaseIdx = PHASES.findIndex(function(p){ return t>=p.start && t<=p.end; });
+  if (curPhaseIdx < 0 && t < NEXT_PLAN_START) curPhaseIdx = 0;
 
   PHASES.forEach(function(phase, pi){
     var entriesInPhase = SCHEDULE.filter(function(e){ return e.date>=phase.start && e.date<=phase.end; });
@@ -993,7 +1055,8 @@ function renderInfo(){
   var html = "";
 
   html += '<div class="section-title">Golden rule</div>';
-  html += '<div class="tip-card" style="margin-top:0;"><b>If soreness is hurting run quality</b>, drop a lifting set before dropping a run. Running is the priority all the way through. Weight goal is baked in at roughly 1 lb/week, 182 → 168 by race week — no separate diet plan needed.</div>';
+  html += '<div class="tip-card" style="margin-top:0;"><b>If soreness is hurting run quality</b>, drop a lifting set before dropping a run. Running is the priority all the way through. Weight goal: 182 → 168 lb.</div>';
+  html += '<div class="tip-card"><b>Light lift days:</b> cut one set from each exercise. <b>Very light:</b> 2 sets, easy weight, skip split squats.</div>';
 
   var refs = [
     ["Legs Day", ["Trap bar deadlift or goblet squat 4x8","Single-leg Romanian deadlift 3x10/leg","Bulgarian split squat 3x10/leg","Leg press 3x12","Standing calf raise 3x15","Side plank + bird-dog 3x30–45s/side"]],
@@ -1006,11 +1069,14 @@ function renderInfo(){
     html += '</ul></div>';
   });
 
-  html += '<div class="section-title">Interval runs (Thu, Phases 1–2)</div>';
+  html += '<div class="section-title">Interval runs (Thu)</div>';
   html += '<div class="card"><p class="body-text">0.5 mi easy warm-up, alternate 400m hard (7–8/10 effort) with 400m easy jog recovery, 0.5 mi cool-down.<br><b>3 mi</b> = 6 hard reps · <b>4 mi</b> = 8 reps · <b>5 mi</b> = 10 reps · <b>6 mi</b> = 12 reps.</p></div>';
 
+  html += '<div class="section-title">Hill repeats (Austin)</div>';
+  html += '<div class="card"><p class="body-text">Easy warm-up, run 60s uphill hard (7–8/10), jog back down to recover, repeat, then cool down. Austin is hilly, so take some long runs on rolling streets too.</p></div>';
+
   html += '<div class="section-title">The race</div>';
-  html += '<div class="card"><p class="body-text"><b>Full marathon — 26.2 mi</b><br>Sunday, December 6, 2026 · San Antonio, TX<br>Decision is locked in: full marathon, all in. No Hyrox circuit work — dropped to keep injury risk down heading into race training. Strength work stays focused on running-supportive muscle groups (legs, push, pull) instead.</p></div>';
+  html += '<div class="card"><p class="body-text"><b>Full marathon — 26.2 mi</b><br>Sunday, February 14, 2027 · Austin, TX<br>Strength work stays focused on running-supportive muscle groups (legs, push, pull). If anything hurts in week 1, repeat it at 8 mi long before moving to 13.</p></div>';
 
   el.innerHTML = html;
 }
